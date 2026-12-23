@@ -577,6 +577,37 @@ class TestDFXPReader(ReaderTestingMixIn):
             "\xa0\xa0Part one",
         ]
 
+    @pytest.mark.parametrize(
+        "markup, expected",
+        [
+            ("Hello there,\n     my friend", ["Hello there, my friend"]),
+            ("One \r\n two\r\n three<br/>four", ["One two three", "four"]),
+            ("<span>One\n     two</span>", ["One two"]),
+            ("One<br/> \n     two", ["One", "two"]),
+        ],
+    )
+    def test_text_after_a_line_break_is_kept(self, markup, expected):
+        assert _texts(self._read_paragraph(markup)) == expected
+
+    @pytest.mark.parametrize(
+        "markup, expected",
+        [
+            ("\n     One<br/>\n     two\n    ", ["One", "two"]),
+            ("One  two", ["One  two"]),
+            ("One <span>two</span> three", ["One ", "two", " three"]),
+        ],
+    )
+    def test_other_whitespace_is_unchanged(self, markup, expected):
+        assert _texts(self._read_paragraph(markup)) == expected
+
+    def _read_paragraph(self, markup):
+        """Return the caption read from a paragraph with the given content."""
+        dfxp = (
+            '<tt xml:lang="en" xmlns="http://www.w3.org/ns/ttml"><body><div>'
+            f'<p begin="1s" end="2s">{markup}</p></div></body></tt>'
+        )
+        return self.reader.read(dfxp).get_captions("en")[0]
+
 
 def _layout_at(x, y):
     """Build a top-left anchored Layout at the given percentage origin."""

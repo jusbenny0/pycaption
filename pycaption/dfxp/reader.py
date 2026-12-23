@@ -49,7 +49,9 @@ from .constants import (
 
 
 # Pretty-print indentation only: \s would also eat U+00A0 line indentation.
-_LEADING_WHITESPACE_RE = re.compile("^(?:[\n\r]+[ \t\n\r]*)?(.+)")
+_LEADING_WHITESPACE_RE = re.compile("^(?:[ \t]*[\n\r]+[ \t\n\r]*)?(.+)")
+# A line break between words is a space in TTML: only <br/> starts a new line.
+_INNER_LINE_BREAK_RE = re.compile("(?<=[^ \t\n\r])[ \t]*[\n\r][ \t\n\r]*(?=[^ \t\n\r])")
 
 _DFXP_WRITING_MODE_MAP = {
     "tbrl": WritingDirectionEnum.VERTICAL_RL,
@@ -378,7 +380,7 @@ class DFXPReader(BaseReader):
         :param tag: a BeautifulSoup Tag or NavigableString
         """
         if isinstance(tag, NavigableString):
-            result = _LEADING_WHITESPACE_RE.search(tag)
+            result = _LEADING_WHITESPACE_RE.search(_INNER_LINE_BREAK_RE.sub(" ", tag))
             if result:
                 tag_text = result.groups()[0]
                 node = CaptionNode.create_text(tag_text, layout_info=tag.layout_info)
